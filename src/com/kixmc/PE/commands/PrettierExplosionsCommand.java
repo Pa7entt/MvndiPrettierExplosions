@@ -2,46 +2,40 @@ package com.kixmc.PE.commands;
 
 import com.kixmc.PE.config.ConfigVarLoader;
 import com.kixmc.PE.core.PrettierExplosions;
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.jetbrains.annotations.NotNull;
 
 public class PrettierExplosionsCommand implements CommandExecutor {
 
-    public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+    @Override
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command cmd, @NotNull String label, @NotNull String[] args) {
         if (cmd.getLabel().equalsIgnoreCase("prettierexplosions")) {
-
             if (args.length != 1) {
-
-                sender.sendMessage(ChatColor.AQUA + "Prettier Explosions by kixmc: v" + PrettierExplosions.get().getDescription().getVersion());
-
+                sender.sendMessage(Component.text(
+                        "Prettier Explosions by kixmc: v" + PrettierExplosions.get().getPluginMeta().getVersion(),
+                        NamedTextColor.AQUA
+                ));
                 if (sender.hasPermission("prettierexplosions.reload")) {
-                    sender.sendMessage(ChatColor.GRAY + "Reload config with /" + label + " reload");
+                    sender.sendMessage(Component.text("Reload config with /" + label + " reload", NamedTextColor.GRAY));
                 }
-
             } else if (args[0].equalsIgnoreCase("reload")) {
-
                 if (!sender.hasPermission("prettierexplosions.reload")) {
-                    sender.sendMessage(ChatColor.RED + "No permission.");
+                    sender.sendMessage(Component.text("No permission.", NamedTextColor.RED));
                     return true;
                 }
-
                 PrettierExplosions.get().reloadConfig();
                 ConfigVarLoader.update();
-
-                sender.sendMessage(ChatColor.GREEN + "Reloaded config!");
-
+                sender.sendMessage(Component.text("Reloaded config!", NamedTextColor.GREEN));
                 return true;
-
             } else {
-                sender.sendMessage(ChatColor.RED + "/" + label + " reload");
+                sender.sendMessage(Component.text("/" + label + " reload", NamedTextColor.RED));
                 return true;
             }
-
         }
-
         return true;
     }
-
 }

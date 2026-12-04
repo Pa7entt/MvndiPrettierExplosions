@@ -1,9 +1,10 @@
 name: PrettierExplosions
 description: Stunning realistic tnt & explosion visuals. Respects fps, protection, and claiming plugins.
 author: kixmc
-version: 1.0.1
+version: '${project.version}'
 main: com.kixmc.PE.core.PrettierExplosions
-api-version: 1.21
+api-version: '1.21'
+folia-supported: true
 commands:
   prettierexplosions:
     aliases: [pe]
