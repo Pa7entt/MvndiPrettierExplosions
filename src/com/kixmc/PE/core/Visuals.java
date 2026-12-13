@@ -14,35 +14,120 @@ import java.util.UUID;
 
 public class Visuals {
 
-    // The core visual
+    private static final double MAX_DEBRIS_SPEED = 4.0;
+    private static final double MAX_SIEGE_VERTICAL_SPEED = 2.5;
+
+    public record BlockSnapshot(Location location, BlockData blockData) {
+    }
+
+    // The core visual for vanilla EntityExplodeEvent / BlockExplodeEvent
     public static void createRealisticExplosion(Location sourcePoint, List<Block> list) {
         PrettierExplosions plugin = PrettierExplosions.get();
         for (Block b : list) {
             if (plugin.activeBlocksCount.get() >= plugin.visualCap) {
                 break;
             }
-            if (!Bukkit.isOwnedByCurrentRegion(b)) {
-                Location blockLoc = b.getLocation();
-                BlockData blockData = b.getBlockData();
-                Bukkit.getRegionScheduler().execute(plugin, blockLoc, () ->
-                        spawnFlyingBlock(plugin, sourcePoint, blockLoc, blockData));
+            scheduleOrSpawnFlyingBlock(plugin, sourcePoint, b.getLocation(), b.getBlockData(), 1.0);
+        }
+    }
+
+    /**
+     * Spawns flying debris for pre-captured MvndiSiege block snapshots, spreading large batches
+     * across ticks on Folia/Paper region schedulers while sharing the global activeBlocksCount cap.
+     */
+    public static void createSiegeExplosion(
+            Location sourcePoint,
+            List<BlockSnapshot> brokenBlocks,
+            double velocityMultiplier,
+            int maxDebris,
+            int blocksPerTick
+    ) {
+        if (sourcePoint == null || brokenBlocks == null || brokenBlocks.isEmpty() || maxDebris <= 0) {
+            return;
+        }
+        PrettierExplosions plugin = PrettierExplosions.get();
+        if (plugin == null || !plugin.isEnabled()) {
+            return;
+        }
+
+        int limit = Math.min(brokenBlocks.size(), maxDebris);
+        List<BlockSnapshot> immutableSnapshots = List.copyOf(brokenBlocks.subList(0, limit));
+        Location anchorSource = sourcePoint.clone();
+
+        if (blocksPerTick <= 0 || limit <= blocksPerTick) {
+            for (int i = 0; i < limit; i++) {
+                if (plugin.activeBlocksCount.get() >= plugin.visualCap) {
+                    break;
+                }
+                BlockSnapshot snap = immutableSnapshots.get(i);
+                scheduleOrSpawnFlyingBlock(plugin, anchorSource, snap.location(), snap.blockData(), velocityMultiplier);
+            }
+            return;
+        }
+
+        int firstBatchEnd = Math.min(blocksPerTick, limit);
+        for (int i = 0; i < firstBatchEnd; i++) {
+            if (plugin.activeBlocksCount.get() >= plugin.visualCap) {
+                return;
+            }
+            BlockSnapshot snap = immutableSnapshots.get(i);
+            scheduleOrSpawnFlyingBlock(plugin, anchorSource, snap.location(), snap.blockData(), velocityMultiplier);
+        }
+
+        for (int offset = firstBatchEnd, batchIndex = 1; offset < limit; offset += blocksPerTick, batchIndex++) {
+            int start = offset;
+            int end = Math.min(offset + blocksPerTick, limit);
+            long delayTicks = batchIndex;
+            Location batchAnchor = immutableSnapshots.get(start).location();
+            if (batchAnchor.getWorld() == null) {
                 continue;
             }
-            spawnFlyingBlock(plugin, sourcePoint, b.getLocation(), b.getBlockData());
+            Bukkit.getRegionScheduler().runDelayed(plugin, batchAnchor, task -> {
+                if (!plugin.isEnabled()) {
+                    return;
+                }
+                for (int i = start; i < end; i++) {
+                    if (plugin.activeBlocksCount.get() >= plugin.visualCap) {
+                        break;
+                    }
+                    BlockSnapshot snap = immutableSnapshots.get(i);
+                    scheduleOrSpawnFlyingBlock(plugin, anchorSource, snap.location(), snap.blockData(), velocityMultiplier);
+                }
+            }, delayTicks);
         }
+    }
+
+    private static void scheduleOrSpawnFlyingBlock(
+            PrettierExplosions plugin,
+            Location sourcePoint,
+            Location blockLoc,
+            BlockData blockData,
+            double velocityMultiplier
+    ) {
+        if (blockLoc == null || blockLoc.getWorld() == null || blockData == null) {
+            return;
+        }
+        if (!Bukkit.isOwnedByCurrentRegion(blockLoc)) {
+            Bukkit.getRegionScheduler().execute(plugin, blockLoc, () ->
+                    spawnFlyingBlock(plugin, sourcePoint, blockLoc, blockData, velocityMultiplier));
+            return;
+        }
+        spawnFlyingBlock(plugin, sourcePoint, blockLoc, blockData, velocityMultiplier);
     }
 
     private static void spawnFlyingBlock(
             PrettierExplosions plugin,
             Location sourcePoint,
             Location blockLoc,
-            BlockData blockData
+            BlockData blockData,
+            double velocityMultiplier
     ) {
         if (plugin.activeBlocksCount.get() >= plugin.visualCap) {
             return;
         }
+
         Material mat = blockData.getMaterial();
-        if (mat == Material.AIR || mat == Material.CAVE_AIR || mat == Material.TNT || !mat.isSolid()) {
+        if (mat == Material.AIR || mat == Material.CAVE_AIR || mat == Material.VOID_AIR || mat == Material.TNT || !mat.isSolid()) {
             return;
         }
 
@@ -50,13 +135,12 @@ public class Visuals {
         if (spawnLoc.getWorld() == null) {
             return;
         }
-
         FallingBlock fb = spawnLoc.getWorld().spawnFallingBlock(spawnLoc, blockData);
         fb.setDropItem(false);
 
+        Vector velocity;
         if (plugin.realisticTrajectories) {
             double distance = fb.getLocation().distance(sourcePoint);
-            Vector velocity;
             if (distance < 0.05) {
                 velocity = new Vector(
                         (Math.random() - 0.5) * 0.6,
@@ -66,8 +150,7 @@ public class Visuals {
             } else {
                 velocity = fb.getLocation().clone().subtract(sourcePoint).toVector()
                         .normalize()
-                        .divide(new Vector(distance, distance, distance))
-                        .multiply(1.5);
+                        .multiply(1.5 / distance);
                 if (velocity.getY() < 0) {
                     velocity.multiply(new Vector(1, -1.5, 1));
                 } else {
@@ -78,14 +161,27 @@ public class Visuals {
                 }
                 velocity.add(Vector.getRandom().multiply(0.05));
             }
-            fb.setVelocity(velocity);
         } else {
-            fb.setVelocity(new Vector(
+            velocity = new Vector(
                     (float) -1 + (float) (Math.random() * 2.0),
                     0.5f,
                     (float) -0.3 + (float) (Math.random() * 0.6)
-            ));
+            );
         }
+
+        if (velocityMultiplier != 1.0) {
+            double scale = Math.max(0.0, velocityMultiplier);
+            velocity.multiply(scale);
+            if (velocity.getY() > MAX_SIEGE_VERTICAL_SPEED) {
+                velocity.setY(MAX_SIEGE_VERTICAL_SPEED);
+            }
+            double lenSq = velocity.lengthSquared();
+            if (lenSq > MAX_DEBRIS_SPEED * MAX_DEBRIS_SPEED) {
+                velocity.multiply(MAX_DEBRIS_SPEED / Math.sqrt(lenSq));
+            }
+        }
+
+        fb.setVelocity(velocity);
 
         UUID fbId = fb.getUniqueId();
         plugin.flyingBlocks.put(fbId, fb);

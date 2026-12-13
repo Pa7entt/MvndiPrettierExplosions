@@ -8,6 +8,7 @@ public class ConfigVarLoader {
 
     public static void update() {
         PrettierExplosions plugin = PrettierExplosions.get();
+
         plugin.executeOnTnt = plugin.getConfig().getBoolean("prettify.tnt-explosions");
         plugin.executeOnBeds = plugin.getConfig().getBoolean("prettify.bed-explosions");
         plugin.executeOnCreepers = plugin.getConfig().getBoolean("prettify.creeper-explosions");
@@ -30,5 +31,12 @@ public class ConfigVarLoader {
         if (plugin.worldList.isEmpty()) {
             plugin.listType = ConfigListType.NONE;
         }
+
+        plugin.siegeIntegrationEnabled = plugin.getConfig().getBoolean("siege-weapons.enabled", true);
+        double velocityMultiplier = plugin.getConfig().getDouble("siege-weapons.velocity-multiplier", 1.25);
+        plugin.siegeVelocityMultiplier = Double.isFinite(velocityMultiplier) ? Math.max(0.0, velocityMultiplier) : 1.25;
+        plugin.siegeMaxAffectedBlocks = Math.max(1, plugin.getConfig().getInt("siege-weapons.max-affected-blocks", 512));
+        plugin.siegeMaxDebrisPerExplosion = Math.max(0, plugin.getConfig().getInt("siege-weapons.max-debris-per-explosion", 120));
+        plugin.siegeBlocksPerTick = Math.max(0, plugin.getConfig().getInt("siege-weapons.blocks-per-tick", 40));
     }
 }

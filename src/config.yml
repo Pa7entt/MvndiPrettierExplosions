@@ -1,5 +1,4 @@
-#
-# Prettier Explosions
+## Prettier Explosions
 # Made with <3 by kixmc
 #
 # Some notes about the config:
@@ -17,9 +16,7 @@ prettify:
   other-explosions: true
 
 extra-visuals: true
-
 realistic-trajectories: true
-
 visual-cap-in-blocks: 185
 
 list-type: whitelist
@@ -27,3 +24,17 @@ world-list:
   - "world"
   - "world_nether"
   - "world_the_end"
+
+# MvndiSiege (MvndiSiegeWeapons) integration
+# Only active when MvndiSiege is installed and enabled on the server.
+siege-weapons:
+  # Enable realistic flying debris for MvndiSiege cannonballs, trebuchet boulders, and catapult stones
+  enabled: true
+  # Multiplier applied to debris launch velocity on siege impacts
+  velocity-multiplier: 1.25
+  # Maximum candidate blocks snapshotted/diffed per siege impact (caps CPU cost on 4x ship weapons)
+  max-affected-blocks: 512
+  # Maximum flying debris entities spawned per siege explosion (also bounded by visual-cap-in-blocks)
+  max-debris-per-explosion: 120
+  # Maximum debris blocks spawned per tick for large siege impacts (0 = spawn all immediately)
+  blocks-per-tick: 40

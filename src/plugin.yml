@@ -5,6 +5,14 @@ version: '${project.version}'
 main: com.kixmc.PE.core.PrettierExplosions
 api-version: '1.21'
 folia-supported: true
+softdepend:
+  - MvndiSiege
 commands:
   prettierexplosions:
     aliases: [pe]
+    description: Manage PrettierExplosions
+    usage: /<command> [reload]
+permissions:
+  prettierexplosions.reload:
+    description: Allows reloading PrettierExplosions configuration
+    default: op

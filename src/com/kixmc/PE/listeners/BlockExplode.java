@@ -13,7 +13,7 @@ public class BlockExplode implements Listener {
     // fires for beds and other block explosions
     // HIGHEST priority to ensure it's called as late as possible to hand over priority to protection & claiming plugins if they cancel the event
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent e) {
 
         if (!LogicUtil.shouldExecuteInWorld(e.getBlock().getLocation().getWorld().getName())) return;

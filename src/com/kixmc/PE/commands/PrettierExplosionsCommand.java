@@ -29,6 +29,7 @@ public class PrettierExplosionsCommand implements CommandExecutor {
                 }
                 PrettierExplosions.get().reloadConfig();
                 ConfigVarLoader.update();
+                PrettierExplosions.get().onConfigReloaded();
                 sender.sendMessage(Component.text("Reloaded config!", NamedTextColor.GREEN));
                 return true;
             } else {
