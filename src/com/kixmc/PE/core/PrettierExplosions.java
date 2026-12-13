@@ -4,6 +4,7 @@ import com.kixmc.PE.commands.registry.CommandRegistry;
 import com.kixmc.PE.config.ConfigFileManager;
 import com.kixmc.PE.config.ConfigListType;
 import com.kixmc.PE.config.ConfigVarLoader;
+import com.kixmc.PE.integration.siege.SiegeWeaponsHook;
 import com.kixmc.PE.listeners.registry.ListenerRegistry;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandExecutor;
@@ -41,18 +42,34 @@ public class PrettierExplosions extends JavaPlugin implements Listener, CommandE
     public volatile ConfigListType listType = ConfigListType.WHITELIST;
     public final Set<String> worldList = ConcurrentHashMap.newKeySet();
 
+    // MvndiSiege integration config vars
+    public volatile boolean siegeIntegrationEnabled = true;
+    public volatile double siegeVelocityMultiplier = 1.25;
+    public volatile int siegeMaxAffectedBlocks = 512;
+    public volatile int siegeMaxDebrisPerExplosion = 120;
+    public volatile int siegeBlocksPerTick = 40;
+
+    private SiegeWeaponsHook siegeWeaponsHook;
+
     @Override
     public void onEnable() {
         main = this;
-        ListenerRegistry.register();
-        CommandRegistry.register();
         ConfigFileManager.setup();
         ConfigVarLoader.update();
+        ListenerRegistry.register();
+        CommandRegistry.register();
+
+        siegeWeaponsHook = new SiegeWeaponsHook(this);
+        siegeWeaponsHook.register();
+
         beginContinuity();
     }
 
     @Override
     public void onDisable() {
+        if (siegeWeaponsHook != null) {
+            siegeWeaponsHook.shutdown();
+        }
         Bukkit.getGlobalRegionScheduler().cancelTasks(this);
         for (FallingBlock fb : flyingBlocks.values()) {
             try {
@@ -64,6 +81,12 @@ public class PrettierExplosions extends JavaPlugin implements Listener, CommandE
         }
         flyingBlocks.clear();
         activeBlocksCount.set(0);
+    }
+
+    public void onConfigReloaded() {
+        if (siegeWeaponsHook != null) {
+            siegeWeaponsHook.onReload();
+        }
     }
 
     // Resets activeBlocksCount every 30 seconds to prevent drift across regions
