@@ -14,7 +14,7 @@ public class EntityExplode implements Listener {
     // fires for tnt and other entities
     // HIGHEST priority to ensure it's called as late as possible to hand over priority to protection & claiming plugins if they cancel the event
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onExplosion(EntityExplodeEvent e) {
 
         if (!LogicUtil.shouldExecuteInWorld(e.getLocation().getWorld().getName())) return;
