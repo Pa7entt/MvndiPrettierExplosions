@@ -60,7 +60,7 @@ siege-weapons:
 ### How It Works
 `MvndiSiege`'s `ProjectileUtil` breaks blocks directly via `Block#breakNaturally()` inside `ProjectileHitEvent` (`EventPriority.LOW`) instead of firing `EntityExplodeEvent` or `BlockExplodeEvent`. To keep `MvndiSiege` unmodified while respecting Towny/SiegeWar protection and `MvndiSiege`'s own break RNG:
 1. At `ProjectileHitEvent` (`EventPriority.LOWEST`, `ignoreCancelled = true`), `PrettierExplosions` snapshots solid candidate blocks inside `MvndiSiege`'s directional slice volume (capped by `siege-weapons.max-affected-blocks` and Folia region ownership).
-2. At `ProjectileHitEvent` (`EventPriority.MONITOR`), `PrettierExplosions` diffs that snapshot and spawns `FallingBlock` debris (`setDropItem(false)`) only for blocks that actually turned to air, spreading large impacts across ticks (`blocks-per-tick`) and sharing the global `visual-cap-in-blocks` cap.
+2. At `ProjectileHitEvent` (`EventPriority.MONITOR`), `PrettierExplosions` diffs that snapshot and spawns `FallingBlock` debris (`setDropItem(false)`) only for blocks that actually turned to air, launching wall/crater debris outward into open air (or out both sides when punching cleanly through thin walls) while spreading large impacts across ticks (`blocks-per-tick`) and sharing the global `visual-cap-in-blocks` cap.
 
 ### Coupling & Diagnostics
 If a future `MvndiSiege` update breaks the integration, check these contracts in `MvndiSiege`'s `ProjectileUtil`:

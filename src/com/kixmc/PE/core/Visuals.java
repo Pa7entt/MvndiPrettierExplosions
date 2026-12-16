@@ -20,6 +20,9 @@ public class Visuals {
     public record BlockSnapshot(Location location, BlockData blockData) {
     }
 
+    public record SiegeDebris(Location spawnLocation, BlockData blockData, Vector velocity) {
+    }
+
     // The core visual for vanilla EntityExplodeEvent / BlockExplodeEvent
     public static void createRealisticExplosion(Location sourcePoint, List<Block> list) {
         PrettierExplosions plugin = PrettierExplosions.get();
@@ -32,8 +35,70 @@ public class Visuals {
     }
 
     /**
-     * Spawns flying debris for pre-captured MvndiSiege block snapshots, spreading large batches
+     * Spawns directional flying debris for MvndiSiege projectile impacts, spreading large batches
      * across ticks on Folia/Paper region schedulers while sharing the global activeBlocksCount cap.
+     */
+    public static void createSiegeExplosion(
+            List<SiegeDebris> debrisList,
+            int maxDebris,
+            int blocksPerTick
+    ) {
+        if (debrisList == null || debrisList.isEmpty() || maxDebris <= 0) {
+            return;
+        }
+        PrettierExplosions plugin = PrettierExplosions.get();
+        if (plugin == null || !plugin.isEnabled()) {
+            return;
+        }
+
+        int limit = Math.min(debrisList.size(), maxDebris);
+        List<SiegeDebris> immutableDebris = List.copyOf(debrisList.subList(0, limit));
+
+        if (blocksPerTick <= 0 || limit <= blocksPerTick) {
+            for (int i = 0; i < limit; i++) {
+                if (plugin.activeBlocksCount.get() >= plugin.visualCap) {
+                    break;
+                }
+                SiegeDebris item = immutableDebris.get(i);
+                scheduleOrSpawnSiegeDebris(plugin, item.spawnLocation(), item.blockData(), item.velocity());
+            }
+            return;
+        }
+
+        int firstBatchEnd = Math.min(blocksPerTick, limit);
+        for (int i = 0; i < firstBatchEnd; i++) {
+            if (plugin.activeBlocksCount.get() >= plugin.visualCap) {
+                return;
+            }
+            SiegeDebris item = immutableDebris.get(i);
+            scheduleOrSpawnSiegeDebris(plugin, item.spawnLocation(), item.blockData(), item.velocity());
+        }
+
+        for (int offset = firstBatchEnd, batchIndex = 1; offset < limit; offset += blocksPerTick, batchIndex++) {
+            int start = offset;
+            int end = Math.min(offset + blocksPerTick, limit);
+            long delayTicks = batchIndex;
+            Location batchAnchor = immutableDebris.get(start).spawnLocation();
+            if (batchAnchor == null || batchAnchor.getWorld() == null) {
+                continue;
+            }
+            Bukkit.getRegionScheduler().runDelayed(plugin, batchAnchor, task -> {
+                if (!plugin.isEnabled()) {
+                    return;
+                }
+                for (int i = start; i < end; i++) {
+                    if (plugin.activeBlocksCount.get() >= plugin.visualCap) {
+                        break;
+                    }
+                    SiegeDebris item = immutableDebris.get(i);
+                    scheduleOrSpawnSiegeDebris(plugin, item.spawnLocation(), item.blockData(), item.velocity());
+                }
+            }, delayTicks);
+        }
+    }
+
+    /**
+     * Legacy radial overload kept for compatibility.
      */
     public static void createSiegeExplosion(
             Location sourcePoint,
@@ -95,6 +160,47 @@ public class Visuals {
                 }
             }, delayTicks);
         }
+    }
+
+    private static void scheduleOrSpawnSiegeDebris(
+            PrettierExplosions plugin,
+            Location spawnLoc,
+            BlockData blockData,
+            Vector velocity
+    ) {
+        if (spawnLoc == null || spawnLoc.getWorld() == null || blockData == null || velocity == null) {
+            return;
+        }
+        if (!Bukkit.isOwnedByCurrentRegion(spawnLoc)) {
+            Location clonedLoc = spawnLoc.clone();
+            Vector clonedVel = velocity.clone();
+            Bukkit.getRegionScheduler().execute(plugin, clonedLoc, () ->
+                    spawnSiegeDebris(plugin, clonedLoc, blockData, clonedVel));
+            return;
+        }
+        spawnSiegeDebris(plugin, spawnLoc, blockData, velocity);
+    }
+
+    private static void spawnSiegeDebris(
+            PrettierExplosions plugin,
+            Location spawnLoc,
+            BlockData blockData,
+            Vector velocity
+    ) {
+        if (plugin.activeBlocksCount.get() >= plugin.visualCap) {
+            return;
+        }
+        Material mat = blockData.getMaterial();
+        if (mat == Material.AIR || mat == Material.CAVE_AIR || mat == Material.VOID_AIR || mat == Material.TNT || !mat.isSolid()) {
+            return;
+        }
+        if (spawnLoc.getWorld() == null) {
+            return;
+        }
+        FallingBlock fb = spawnLoc.getWorld().spawnFallingBlock(spawnLoc, blockData);
+        fb.setDropItem(false);
+        fb.setVelocity(velocity);
+        trackFallingBlock(plugin, fb);
     }
 
     private static void scheduleOrSpawnFlyingBlock(
@@ -182,7 +288,10 @@ public class Visuals {
         }
 
         fb.setVelocity(velocity);
+        trackFallingBlock(plugin, fb);
+    }
 
+    private static void trackFallingBlock(PrettierExplosions plugin, FallingBlock fb) {
         UUID fbId = fb.getUniqueId();
         plugin.flyingBlocks.put(fbId, fb);
         plugin.activeBlocksCount.incrementAndGet();

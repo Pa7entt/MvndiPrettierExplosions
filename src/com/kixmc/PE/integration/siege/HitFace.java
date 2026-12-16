@@ -21,6 +21,18 @@ public enum HitFace {
         this.normalZ = normalZ;
     }
 
+    public int normalX() {
+        return normalX;
+    }
+
+    public int normalY() {
+        return normalY;
+    }
+
+    public int normalZ() {
+        return normalZ;
+    }
+
     public int inwardX() {
         return -normalX;
     }
