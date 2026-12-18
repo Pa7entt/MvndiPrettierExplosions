@@ -1,4 +1,4 @@
-name: PrettierExplosions
+name: MvndiPrettierExplosions
 description: Stunning realistic tnt & explosion visuals. Respects fps, protection, and claiming plugins.
 author: kixmc
 version: '${project.version}'
@@ -10,9 +10,9 @@ softdepend:
 commands:
   prettierexplosions:
     aliases: [pe]
-    description: Manage PrettierExplosions
+    description: Manage MvndiPrettierExplosions
     usage: /<command> [reload]
 permissions:
   prettierexplosions.reload:
-    description: Allows reloading PrettierExplosions configuration
+    description: Allows reloading MvndiPrettierExplosions configuration
     default: op

@@ -1,4 +1,4 @@
-# KixsPrettierExplosions
+# MvndiPrettierExplosions
 
 Stunning realistic tnt &amp; explosion visuals. A visual overhaul to explosions with respect for fps, lag, and protection plugins.
 

@@ -16,7 +16,7 @@ public class PrettierExplosionsCommand implements CommandExecutor {
         if (cmd.getLabel().equalsIgnoreCase("prettierexplosions")) {
             if (args.length != 1) {
                 sender.sendMessage(Component.text(
-                        "Prettier Explosions by kixmc: v" + PrettierExplosions.get().getPluginMeta().getVersion(),
+                        "MvndiPrettierExplosions by kixmc: v" + PrettierExplosions.get().getPluginMeta().getVersion(),
                         NamedTextColor.AQUA
                 ));
                 if (sender.hasPermission("prettierexplosions.reload")) {
