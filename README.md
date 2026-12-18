@@ -38,6 +38,7 @@ prettify:
 extra-visuals: true
 realistic-trajectories: true
 visual-cap-in-blocks: 185
+remain-as-blocks-percentage: 60
 
 list-type: whitelist
 world-list:

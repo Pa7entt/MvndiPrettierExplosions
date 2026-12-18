@@ -17,6 +17,7 @@ public class ConfigVarLoader {
         plugin.extraVisuals = plugin.getConfig().getBoolean("extra-visuals");
         plugin.realisticTrajectories = plugin.getConfig().getBoolean("realistic-trajectories");
         plugin.visualCap = plugin.getConfig().getInt("visual-cap-in-blocks");
+        plugin.remainAsBlocksPercentage = RubblePolicy.clampPercentage(plugin.getConfig().getDouble("remain-as-blocks-percentage", RubblePolicy.DEFAULT_REMAIN_PERCENTAGE));
 
         String rawListType = plugin.getConfig().getString("list-type", "NONE");
         try {

@@ -18,6 +18,8 @@ prettify:
 extra-visuals: true
 realistic-trajectories: true
 visual-cap-in-blocks: 185
+# Percentage (0-100) of fallen explosion blocks that remain placed as solid blocks where they land (0 = all vanish)
+remain-as-blocks-percentage: 60
 
 list-type: whitelist
 world-list:
