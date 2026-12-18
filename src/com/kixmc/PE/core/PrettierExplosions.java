@@ -39,6 +39,7 @@ public class PrettierExplosions extends JavaPlugin implements Listener, CommandE
     public volatile boolean extraVisuals = true;
     public volatile boolean realisticTrajectories = true;
     public volatile int visualCap = 150;
+    public volatile double remainAsBlocksPercentage = 60.0;
     public volatile ConfigListType listType = ConfigListType.WHITELIST;
     public final Set<String> worldList = ConcurrentHashMap.newKeySet();
 
